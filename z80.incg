@@ -1,0 +1,1013 @@
+
+@const__X   = 1
+@const__Y   = 0
+
+@__xory     = 0
+@__flag     = 0
+@__ret      = 0
+macro @__register_fiddle register*
+        @__flag = 1
+        match =B?, register
+            @__ret = 0
+        else match =C?, register
+            @__ret = 1
+        else match =D?, register
+            @__ret = 2
+        else match =E?, register
+            @__ret = 3
+        else match =H?, register
+            @__ret = 4
+        else match =L?, register
+            @__ret = 5
+        else match [ =HL? ], register
+            @__ret = 6
+        else match =A?, register
+            @__ret = 7
+        else
+            @__flag = 0
+        end match
+end macro
+
+macro @__compile_index_prefix src*
+    @__flag = 1
+    match [ index + num ], src
+        match =IX?, index
+            db 0xDD
+            @__xory = @const__X
+        else match =IY?, index
+            db 0xFD
+            @__xory = @const__Y
+        else
+            @__flag = 0
+        end match
+        @__ret = (num) and 0xFF
+    else match [ =IX? ], src
+        db 0xDD
+        @__ret = 0
+    else match [ =IY? ], src
+        db 0xFD
+        @__ret = 0
+    else
+        @__flag = 0
+    end match
+end macro
+
+; no argument instructions
+irp expr,\
+        CCF  : byte = 0x3F,\
+        CPD  : word = 0xA9ED,\
+        CPDR : word = 0xB9ED,\
+        CPI  : word = 0xA1ED,\
+        CPIR : word = 0xB1ED,\
+        CPL  : byte = 0x2F,\
+        DAA  : byte = 0x27,\
+        DI   : byte = 0xF3,\
+        EI   : byte = 0xFB,\
+        EXX  : byte = 0xD9,\
+        HALT : byte = 0x76,\
+        IND  : word = 0xAAED,\
+        INDR : word = 0xBAED,\
+        INI  : word = 0xA2ED,\
+        INIR : word = 0xB2ED,\
+        LDD  : byte = 0xA8,\
+        LDDR : byte = 0xB8,\
+        LDI  : byte = 0xA0,\
+        LDIR : byte = 0xB0,\
+        NEG  : word = 0x44ED,\
+        NOP  : byte = 0x00,\
+        OUTD : word = 0xABED,\
+        OTDR : word = 0xBBED,\
+        OUTI : word = 0xA3ED,\
+        OTIR : word = 0xB3ED,\
+        RETI : word = 0x4DED,\
+        RETN : word = 0x45ED,\
+        RLA  : byte = 0x17,\
+        RLCA : byte = 0x07,\
+        RLD  : word = 0x6FED,\
+        RRA  : byte = 0x1F,\
+        RRCA : byte = 0x0F,\
+        RRD  : word = 0x67ED,\
+        SCF  : byte = 0x37
+    match name : size == opcode, expr
+        match =byte?, size
+            macro name?
+                db opcode
+            end macro
+        else match =word?, size
+            macro name?
+                dw opcode
+            end macro
+        else match =dword?, size
+            macro name?
+                dd opcode
+            end macro
+        else match =qword?, size
+            macro name?
+                dq opcode
+            end macro
+        end match
+    else
+        err
+    end match
+end irp
+
+macro ADC? dst*, src*
+    match =A?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x8E, @__ret
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x88 + @__ret
+            else
+                db 0xCE, (src) and 0xFF
+            end if
+        end if
+    else match =HL?, dst
+        db 0xED
+        match =BC?, src
+            db 0x4A
+        else match =DE?, src
+            db 0x5A
+        else match =HL?, src
+            db 0x6A
+        else match =SP?, src
+            db 0x7A
+        else
+            err
+        end match
+    end match
+end macro
+
+macro ADD? dst*, src*
+    match =A?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x86, @__ret
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x80 + @__ret
+            else
+                db 0xC6, (src) and 0xFF
+            end if
+        end if
+    else match =HL?, dst
+        match =BC?, src
+            db 0x09
+        else match =DE?, src
+            db 0x19
+        else match =HL?, src
+            db 0x29
+        else match =SP?, src
+            db 0x39
+        else
+            err
+        end match
+    else match =IX?, dst
+        db 0xDD
+        match =BC?, src
+            db 0x09
+        else match =DE?, src
+            db 0x19
+        else match =IX?, src
+            db 0x29
+        else match =SP?, src
+            db 0x39
+        else
+            err
+        end match
+    else match =IY?, dst
+        db 0xFD
+        match =BC?, src
+            db 0x09
+        else match =DE?, src
+            db 0x19
+        else match =IY?, src
+            db 0x29
+        else match =SP?, src
+            db 0x39
+        else
+            err
+        end match
+    end match
+end macro
+
+macro AND? src*
+    @__compile_index_prefix src
+    if @__flag <> 0
+        db 0xA6, @__ret
+    else
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0xA0 + @__ret
+        else
+            db 0xE6, (src) and 0xFF
+        end if
+    end if
+end macro
+
+macro CALL? lhs*, rhs
+    match src, rhs
+        match =C?, lhs
+            db 0xDC
+        else match =NC?, lhs
+            db 0xD4
+        else match =M?, lhs
+            db 0xFC
+        else match =P?, lhs
+            db 0xF4
+        else match =Z?, lhs
+            db 0xCC
+        else match =NZ?, lhs
+            db 0xC4
+        else match =PE?, lhs
+            db 0xEC
+        else match =PO?, lhs
+            db 0xE4
+        else
+            err
+        end match
+        dw (src) and 0xFFFF
+    else match src, lhs
+        db 0xCD
+        dw (src) and 0xFFFF
+    end match
+end macro
+
+macro CP? src*
+    @__compile_index_prefix src
+    if @__flag <> 0
+        db 0xBE, @__ret and 0xFF
+    else
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0xB8 + @__ret 
+        else
+            db 0xFE, (src) and 0xFF
+        end if
+    end if
+end macro
+
+macro DEC? dst*
+    @__compile_index_prefix dst 
+    if @__flag <> 0
+        db 0x35, @__ret
+    else match =A?, dst
+        db 0x3D
+    else match =B?, dst
+        db 0x05
+    else match =C?, dst
+        db 0x0D
+    else match =D?, dst
+        db 0x15
+    else match =E?, dst
+        db 0x1D
+    else match =H?, dst
+        db 0x25
+    else match =L?, dst
+        db 0x2D
+    else match [ =HL? ], dst
+        db 0x35
+    else match =BC?, dst
+        db 0x0B
+    else match =DE?, dst
+        db 0x1B
+    else match =HL?, dst
+        db 0x2B
+    else match =SP?, dst
+        db 0x3B
+    else match =IX?, dst
+        db 0xDD, 0x2B
+    else match =IY?, dst
+        db 0xFD, 0x2B
+    end match
+end macro
+
+macro DJNZ? dst*
+    db 0x10, (dst - $ - 2) and 0xFF
+end macro
+
+macro EX? dst*, src*
+    match [ =SP? ], dst
+        match =HL?, src
+            db 0xE3
+        else match =IX?, src
+            db 0xDD, 0xE3
+        else match =IY?, src
+            db 0xFD, 0xE3
+        else
+            err
+        end match
+    else match =AF?, dst
+        match `=AF?, src
+            db 0x08
+        else
+            err
+        end match
+    else match =DE?, dst
+        match =HL?, src
+            db 0xEB
+        else
+            err
+        end match
+    else
+        err
+    end match
+end macro
+
+macro IM? src*
+    match =0, src
+        db 0xED, 0x46
+    else match =1, src
+        db 0xED, 0x56
+    else match =2, src
+        db 0xED, 0x5E
+    else
+        err
+    end match
+end macro
+
+macro IN? lhs*, rhs
+    match [ =C? ], lhs
+        match any, rhs
+            err
+        else
+            db 0xED, 0x70
+        end match
+    else match =A?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x78
+        else match [ num ], rhs
+            db 0xDB, (num) and 0xFF
+        else
+            err
+        end match
+    else match =B?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x40
+        else
+            err
+        end match
+    else match =C?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x48
+        else
+            err
+        end match
+    else match =D?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x50
+        else
+            err
+        end match
+    else match =E?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x58
+        else
+            err
+        end match
+    else match =H?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x60
+        else
+            err
+        end match
+    else match =L?, lhs
+        match [ =C? ], rhs
+            db 0xED, 0x68
+        else
+            err
+        end match
+    else
+         err
+    end match
+end macro
+
+macro INC? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0x34, @__ret
+    else match =A?, dst
+        db 0x3C
+    else match =B?, dst
+        db 0x04
+    else match =C?, dst
+        db 0x0C
+    else match =D?, dst
+        db 0x14
+    else match =E?, dst
+        db 0x1C
+    else match =H?, dst
+        db 0x24
+    else match =L?, dst
+        db 0x2C
+    else match =BC?, dst
+        db 0x03
+    else match =DE?, dst
+        db 0x13
+    else match =HL?, dst
+        db 0x23
+    else match =SP?, dst
+        db 0x33
+    else match =IX?, dst
+        db 0xDD, 0x23
+    else match =IY?, dst
+        db 0xFD, 0x23
+    else match [ =HL? ], dst
+        db 0x34
+    end match
+end macro
+
+macro JP? lhs*, rhs
+    match any, rhs
+        match =C?, lhs
+            db 0xDA
+            dw (rhs) and 0xFF
+        else match =NC?, lhs
+            db 0xD2
+            dw (rhs) and 0xFF
+        else match =M?, lhs
+            db 0xFA
+            dw (rhs) and 0xFF
+        else match =P?, lhs
+            db 0xF2
+            dw (rhs) and 0xFF
+        else match =Z?, lhs
+            db 0xCA
+            dw (rhs) and 0xFF
+        else match =NZ?, lhs
+            db 0xC2
+            dw (rhs) and 0xFF
+        else match =PE?, lhs
+            db 0xEA
+            dw (rhs) and 0xFF
+        else match =PO?, lhs
+            db 0xE2
+            dw (rhs) and 0xFF
+        else
+            err
+        end match
+    else
+        match [ =HL? ], lhs
+            db 0xE9
+        else match [ =IX? ], lhs
+            db 0xDD, 0xE9
+        else match [ =IY? ], lhs
+            db 0xFD, 0xE9
+        else
+            db 0xC3
+            dw (lhs) and 0xFFFF
+        end match
+    end match
+end macro
+
+macro JR? lhs*, rhs
+    match =C?, lhs
+        db 0x38, (rhs - $ - 2) and 0xFF
+    else match =NC, lhs
+        db 0x30, (rhs - $ - 2) and 0xFF
+    else match =Z?, lhs
+        db 0x28, (rhs - $ - 2) and 0xFF
+    else match =NZ, lhs
+        db 0x20, (rhs - $ - 2) and 0xFF
+    else
+        match any, rhs
+            err
+        end match
+        db 0x18, (lhs - $ - 2) and 0xFF
+    end match
+end macro
+
+macro LD? dst*, src*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0x70 + @__ret
+        else
+            db 0x36
+            dw (src) and 0xFFFF
+        end if
+    else match =I?, dst
+        match =A?, src
+            db 0xED, 0x47
+        else
+            err
+        end match
+    else match =R?, dst
+        match =A?, src
+            db 0xED, 0x4F
+        else
+            err
+        end match
+    else match =A?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x7E, @__ret
+        else match =I?, src
+            db 0xED, 0x57
+        else match =R?, src
+            db 0xED, 0x5F
+        else match [ =BC? ], src
+            db 0x0A
+        else match [ =DE? ], src
+            db 0x1A
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x78 + @__ret
+            else match [ num ], src
+                db 0x3A
+                dw (num) and 0xFFFF
+            else
+                db 0x3E, (src) and 0xFF
+            end match
+        end match
+    else match =B?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x46, @__ret and 0xFF
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x40 + @__ret
+            else
+                db 0x06, (src) and 0xFF
+            end if
+        end if
+    else match =C?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x4E, @__ret and 0xFF
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x48 + @__ret
+            else
+                db 0x0E, (src) and 0xFF
+            end if
+        end if
+    else match =D?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x56, @__ret and 0xFF
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x50 + @__ret
+            else
+                db 0x16, (src) and 0xFF
+            end if
+        end if
+    else match =E?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x5E, @__ret and 0xFF
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x58 + @__ret
+            else
+                db 0x1E, (src) and 0xFF
+            end if
+        end if
+    else match =H?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x66, @__ret and 0xFF
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x60 + @__ret
+            else
+                db 0x26, (src) and 0xFF
+            end if
+        end if
+    else match =L?, dst
+        @__compile_index_prefix src
+        if @__flag <> 0
+            db 0x6E, @__ret and 0xFF
+        else
+            @__register_fiddle src
+            if @__flag <> 0
+                db 0x68 + @__ret
+            else
+                db 0x2E, (src) and 0xFF
+            end if
+        end if
+    else match =BC?, dst
+        match [ number ], src
+            db 0xED, 0x4B
+            dw (number) and 0xFFFF
+        else
+            db 0x01
+            dw (src) and 0xFFFF
+        end match
+    else match =DE?, dst
+        match [ number ], src
+            db 0xED, 0x5B
+            dw (number) and 0xFFFF
+        else
+            db 0x11
+            dw (src) and 0xFFFF
+        end match
+    else match =HL?, dst
+        match [ number ], src
+            db 0x2A
+            dw (number) and 0xFFFF
+        else
+            db 0x21
+            dw (src) and 0xFFFF
+        end match
+    else match =SP?, dst
+        match [ number ], src
+            db 0xED, 0x7B
+            dw (src) and 0xFFFF
+        else match =HL?, src
+            db 0xF9
+        else match =IX?, src
+            db 0xDD, 0xF9
+        else match =IY?, src
+            db 0xFD, 0xF9
+        else
+            db 0x31
+            dw (src) and 0xFFFF
+        end match
+    else match =IX?, dst
+        match [ number ], src
+            db 0xDD, 0x2A
+            dw (number) and 0xFFFF
+        else
+            db 0xDD, 0x21
+            dw (src) and 0xFFFF
+        end match
+    else match =IY?, dst
+        match [ number ], src
+            db 0xFD, 0x2A
+            dw (number) and 0xFFFF
+        else
+            db 0xFD, 0x21
+            dw (src) and 0xFFFF
+        end match
+    else match [ =HL? ], dst
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0x70 + @__ret
+        else
+            db 0x36, (src) and 0xFF
+        end if
+    else match [ =BC? ], dst
+        match =A?, src
+            db 0x02
+        else
+            err
+        end match
+    else match [ =DE? ], dst
+        match =A?, src
+            db 0x12
+        else
+            err
+        end match
+    else match [ number ], dst
+        match =A?, src
+            db 0x32
+            dw (number) and 0xFFFF
+        else match =BC?, src
+            db 0xED, 0x43
+            dw (number) and 0xFFFF
+        else match =DE?, src
+            db 0xED, 0x53
+            dw (number) and 0xFFFF
+        else match =HL?, src
+            db 0x22
+            dw (number) and 0xFFFF
+        else match =IX?, src
+            db 0xDD, 0x22
+            dw (number) and 0xFFFF
+        else match =IY?, src
+            db 0xFD, 0x22
+            dw (number) and 0xFFFF
+        else match =SP?, src
+            db 0xED, 0x73
+            dw (number) and 0xFFFF
+        end match
+    end match
+end macro
+
+macro OR? src*
+    @__compile_index_prefix src
+    if @__flag <> 0
+        db 0xB6, @__ret
+    else
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0xB0 + @__ret
+        else
+            db 0xF6, (src) and 0xFF
+        end if
+    end if
+end macro
+
+macro OUT? dst*, src*
+    match [ =C? ], dst
+        match =0, src
+            db 0xED, 0x71
+        else match =A? src
+            db 0xED, 0x79
+        else match =B? src
+            db 0xED, 0x41
+        else match =C? src
+            db 0xED, 0x49
+        else match =D? src
+            db 0xED, 0x51
+        else match =E? src
+            db 0xED, 0x59
+        else match =H? src
+            db 0xED, 0x61
+        else match =L? src
+            db 0xED, 0x69
+        else
+            err
+        end match
+    else
+        db 0xD3, (src) and 0xFF
+    end match
+end macro
+
+macro POP? dst*
+    match =AF?, dst
+        db 0xF1
+    else match =BC?, dst
+        db 0xC1
+    else match =DE?, dst
+        db 0xD1
+    else match =HL?, dst
+        db 0xE1
+    else match =IX?, dst
+        db 0xDD, 0xE1
+    else match =IY?, dst
+        db 0xFD, 0xE1
+    else
+        err
+    end match
+end macro
+
+macro PUSH? src*
+    match =AF?, src
+        db 0xF5
+    else match =BC?, src
+        db 0xC5
+    else match =DE?, src
+        db 0xD5
+    else match =HL?, src
+        db 0xE5
+    else match =IX?, src
+        db 0xDD, 0xE5
+    else match =IY?, src
+        db 0xFD, 0xE5
+    else
+        err
+    end match
+end macro
+
+macro RES? bit*, dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x86 + (8 * bit)
+    else
+        @__register_fiddle dst
+        if @__flag = 0
+            err
+        end if
+        db 0xCB, 0x80 + @__ret + (8 * bit)
+    end if
+end macro
+
+macro RET? lhs
+    match =C?, lhs
+        db 0xD8
+    else match =NC?, lhs
+        db 0xD0
+    else match =M?, lhs
+        db 0xF8
+    else match =P?, lhs
+        db 0xF0
+    else match =Z?, lhs
+        db 0xC8
+    else match =NZ?, lhs
+        db 0xC0
+    else match =PE?, lhs
+        db 0xE8
+    else match =PO?, lhs
+        db 0xE0
+    else match any, lhs
+        err
+    else
+        db 0xC9
+    end match
+end macro
+
+macro RL? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x16
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x10 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro RLC? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x06
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x00 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro RR? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x1E
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x18 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro RRC? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x0E
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x08 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro RST? lhs*
+    if (lhs) = 0x00
+        db 0xC7
+    else if (lhs) = 0x08
+        db 0xCF
+    else if (lhs) = 0x10
+        db 0xD7
+    else if (lhs) = 0x18
+        db 0xDF
+    else if (lhs) = 0x20
+        db 0xE7
+    else if (lhs) = 0x28
+        db 0xEF
+    else if (lhs) = 0x30
+        db 0xF7
+    else if (lhs) = 0x38
+        db 0xFE
+    end if
+end macro
+
+macro SBC? lhs*, rhs
+    match , rhs
+        @__register_fiddle lhs
+        if @__flag <> 0
+            db 0x98 + @__ret
+        else
+            err
+        end if
+    else match =A?, lhs
+        @__compile_index_prefix rhs
+        if @__flag <> 0
+            db 0x9E, @__ret
+        else
+            db 0xDE, (rhs) and 0xFF
+        end if
+    else match =HL?, lhs
+        match =BC?, rhs
+            db 0xED, 0x42
+        else match =DE?, rhs
+            db 0xED, 0x52
+        else match =HL?, rhs
+            db 0xED, 0x62
+        else match =SP?, rhs
+            db 0xED, 0x72
+        end match
+    else
+        err
+    end match
+end macro
+
+macro SET? bit*, dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0xC6 + (8 * bit)
+    else
+        @__register_fiddle dst
+        if @__flag = 0
+            err
+        end if
+        db 0xCB, 0xC0 + @__ret + (8 * bit)
+    end if
+end macro
+
+macro SLA? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x26
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x20 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro SRA? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x2E
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x28 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro SLL? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x36
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x30 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro SRL? dst*
+    @__compile_index_prefix dst
+    if @__flag <> 0
+        db 0xCB, @__ret, 0x3E
+    else
+        @__register_fiddle dst
+        if @__flag <> 0
+            db 0xCB, 0x38 + @__ret
+        else
+            err
+        end if
+    end if
+end macro
+
+macro SUB? src*
+    @__compile_index_prefix src
+    if @__flag <> 0
+        db 0x96, @__ret
+    else
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0x90 + @__ret
+        else
+            db 0xD6, (src) and 0xFF
+        end if
+    end if
+end macro
+
+macro XOR? src*
+    @__compile_index_prefix src
+    if @__flag <> 0
+        db 0xAE, @__ret
+    else
+        @__register_fiddle src
+        if @__flag <> 0
+            db 0xA8 + @__ret
+        else
+            db 0xEE, (src) and 0xFF
+        end if
+    end if
+end macro

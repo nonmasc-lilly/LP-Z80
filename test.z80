@@ -1,0 +1,579 @@
+include "z80.incg"
+
+marker = 0x0
+macro next_block
+        marker = marker + 0x100
+        db (marker - $) dup 0x00
+end macro
+
+adc A, 0x00
+adc A, [IX + 0x00]
+adc A, [IY + 0x00]
+adc A, B
+adc A, C
+adc A, D
+adc A, E
+adc A, H
+adc A, L
+adc A, [HL]
+adc HL, BC
+adc HL, DE
+adc HL, HL
+adc HL, SP
+
+next_block
+
+add A, 0x00
+add A, [IX + 0x00]
+add A, [IY + 0x00]
+add A, B
+add A, C
+add A, D
+add A, E
+add A, H
+add A, L
+add A, [HL]
+add HL, BC
+add HL, DE
+add HL, HL
+add HL, SP
+add IX, BC
+add IX, DE
+add IX, IX
+add IX, SP
+add IY, BC
+add IY, DE
+add IY, IY
+add IY, SP
+
+next_block
+
+and 0x00
+and [IX + 0x00]
+and [IY + 0x00]
+and B
+and C
+and D
+and E
+and H
+and L
+and [HL]
+
+next_block
+
+call 0x00
+call C, 0x00
+call NC, 0x00
+call M, 0x00
+call P, 0x00
+call Z, 0x00
+call NZ, 0x00
+call PE, 0x00
+call PO, 0x00
+
+next_block
+
+ccf
+
+next_block
+
+cp 0x00
+cp [IX + 0x00]
+cp [IY + 0x00]
+cp B
+cp C
+cp D
+cp E
+cp H
+cp L
+cp [HL]
+
+next_block
+
+cpd
+cpdr
+cpi
+cpir
+
+next_block
+
+cpl
+
+next_block
+
+daa
+
+next_block
+
+dec A
+dec B
+dec C
+dec D
+dec E
+dec H
+dec L
+dec BC
+dec DE
+dec HL
+dec SP
+dec IX
+dec IY
+dec [HL]
+dec [IX+0x00]
+dec [IY+0x00]
+
+next_block
+
+di
+
+next_block
+
+djnz $+2
+
+next_block
+
+ei
+
+next_block
+
+ex [SP], HL
+ex [SP], IX
+ex [SP], IY
+ex AF, `AF
+ex DE, HL
+exx
+
+next_block
+
+halt
+
+next_block
+
+im 0
+im 1
+im 2
+
+next_block
+
+in [C]
+in A, [C]
+in B, [C]
+in C, [C]
+in D, [C]
+in E, [C]
+in H, [C]
+in L, [C]
+in A, [0x00]
+
+next_block
+
+inc A
+inc B
+inc C
+inc D
+inc E
+inc H
+inc L
+inc BC
+inc DE
+inc HL
+inc SP
+inc IX
+inc IY
+inc [HL]
+inc [IX + 0x00]
+inc [IY + 0x00]
+
+next_block
+
+ind
+indr
+ini
+inir
+
+next_block
+
+jp 0x00
+jp [HL]
+jp [IX]
+jp [IY]
+jp C, 0x00
+jp NC, 0x00
+jp M, 0x00
+jp P, 0x00
+jp Z, 0x00
+jp NZ, 0x00
+jp PE, 0x00
+jp PO, 0x00
+
+next_block
+
+jr $+2
+jr C, $+2
+jr NC, $+2
+jr Z, $+2
+jr NZ, $+2
+
+next_block
+
+ld I, A
+ld R, A
+ld A, I
+ld A, R
+ld A, B
+ld A, C
+ld A, D
+ld A, E
+ld A, H
+ld A, L
+ld A, [HL]
+ld A, 0x00
+ld A, [BC]
+ld A, [DE]
+ld A, [IX + 0x00]
+ld A, [IY + 0x00]
+ld A, [0x00]
+
+next_block
+
+ld B, B
+ld B, C
+ld B, D
+ld B, E
+ld B, H
+ld B, L
+ld B, [HL]
+ld B, [IX + 0x00]
+ld B, [IY + 0x00]
+ld B, 0x00
+
+next_block
+
+ld C, B
+ld C, C
+ld C, D
+ld C, E
+ld C, H
+ld C, L
+ld C, [HL]
+ld C, [IX + 0x00]
+ld C, [IY + 0x00]
+ld C, 0x00
+
+next_block
+
+ld D, B
+ld D, C
+ld D, D
+ld D, E
+ld D, H
+ld D, L
+ld D, [HL]
+ld D, [IX + 0x00]
+ld D, [IY + 0x00]
+ld D, 0x00
+
+next_block
+
+ld E, B
+ld E, C
+ld E, D
+ld E, E
+ld E, H
+ld E, L
+ld E, [HL]
+ld E, [IX + 0x00]
+ld E, [IY + 0x00]
+ld E, 0x00
+
+next_block
+
+ld H, B
+ld H, C
+ld H, D
+ld H, E
+ld H, H
+ld H, L
+ld H, [HL]
+ld H, [IX + 0x00]
+ld H, [IY + 0x00]
+ld H, 0x00
+
+next_block
+
+ld L, B
+ld L, C
+ld L, D
+ld L, E
+ld L, H
+ld L, L
+ld L, [HL]
+ld L, [IX + 0x00]
+ld L, [IY + 0x00]
+ld L, 0x00
+
+next_block
+
+ld BC, (0x00)
+ld BC, 0x00
+
+next_block
+
+ld DE, (0x00)
+ld DE, 0x00
+
+next_block
+
+ld HL, (0x00)
+ld HL, 0x00
+
+next_block
+
+ld SP, (0x00)
+ld SP, HL
+ld SP, IX
+ld SP, IY
+ld SP, 0x00
+
+next_block
+
+ld IX, [0x00]
+ld IX, 0x00
+ld IY, [0x00]
+ld IY, 0x00
+
+next_block
+
+ld [HL], B
+ld [HL], C
+ld [HL], D
+ld [HL], E
+ld [HL], H
+ld [HL], L
+ld [HL], A
+ld [HL], 0x00
+
+next_block
+
+ld [BC], A
+ld [DE], A
+ld [0x00], A
+ld [0x00], BC
+ld [0x00], DE
+ld [0x00], HL
+ld [0x00], IX
+ld [0x00], IY
+ld [0x00], SP
+
+next_block
+
+ld [IX+0x00], B
+ld [IX+0x00], C
+ld [IX+0x00], D
+ld [IX+0x00], E
+ld [IX+0x00], H
+ld [IX+0x00], L
+ld [IX+0x00], 0x00
+
+next_block
+
+ld [IY+0x00], B
+ld [IY+0x00], C
+ld [IY+0x00], D
+ld [IY+0x00], E
+ld [IY+0x00], H
+ld [IY+0x00], L
+ld [IY+0x00], 0x00
+
+next_block
+
+ldd
+lddr
+ldi
+ldir
+
+next_block
+
+neg
+
+next_block
+
+nop
+
+next_block
+
+or B
+or [HL]
+or [IX + 0x00]
+or [IY + 0x00]
+or 0x00
+
+next_block
+
+outd
+otdr
+outi
+otir
+
+next_block
+
+pop AF
+pop BC
+pop DE
+pop HL
+pop IX
+pop IY
+
+next_block
+
+push AF
+push BC
+push DE
+push HL
+push IX
+push IY
+
+next_block
+
+res 0, A
+res 1, B
+res 2, C
+res 3, D
+res 4, E
+res 5, H
+res 6, L
+res 7, [HL]
+res 0, [IX + 0x00]
+res 0, [IY + 0x00]
+
+next_block
+
+ret
+ret C
+ret NC
+ret M
+ret P
+ret Z
+ret NZ
+ret PE
+ret PO
+reti
+retn
+
+next_block
+
+rla
+rl A
+rl B
+rl C
+rl D
+rl E
+rl H
+rl L
+rl [HL]
+rl [IX + 0x00]
+rl [IY + 0x00]
+rlca
+rlc A
+rlc B
+rlc C
+rlc D
+rlc E
+rlc H
+rlc L
+rlc [HL]
+rlc [IX + 0x00]
+rlc [IY + 0x00]
+rld
+rra
+rr A
+rr B
+rr C
+rr D
+rr E
+rr H
+rr L
+rr [HL]
+rr [IX + 0x00]
+rr [IY + 0x00]
+rrca
+rrc A
+rrc B
+rrc C
+rrc D
+rrc E
+rrc H
+rrc L
+rrc [HL]
+rrc [IX + 0x00]
+rrc [IY + 0x00]
+rrd
+
+next_block
+
+rst 0x00
+rst 0x08
+rst 0x10
+rst 0x18
+rst 0x20
+rst 0x28
+rst 0x30
+rst 0x38
+
+next_block
+
+sbc A
+sbc B
+sbc C
+sbc D
+sbc E
+sbc H
+sbc L
+sbc [HL]
+sbc A, 0x00
+sbc A, [IX+0x00]
+sbc A, [IY+0x00]
+sbc HL, BC
+sbc HL, DE
+sbc HL, HL
+sbc HL, SP
+
+next_block
+
+set 0, A
+set 1, B
+set 2, C
+set 3, D
+set 4, E
+set 5, H
+set 6, L
+set 7, [HL]
+set 0, [IX + 0x00]
+set 0, [IY + 0x00]
+
+next_block
+
+scf
+
+next_block
+
+sla B
+sla [IX+0x00]
+sra B
+sra [IX+0x00]
+sll B
+sll [IX+0x00]
+srl B
+srl [IX+0x00]
+
+next_block
+
+sub B
+sub 0x00
+sub [IX+0x00]
+
+next_block
+
+xor B
+xor 0x00
+xor [IX+0x00]
