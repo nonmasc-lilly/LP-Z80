@@ -1,2 +1,2 @@
-*.incg linguistic-language=assembly
-*.z80 linguistic-language=assembly
+*.incg linguistic-language=Assembly
+*.z80 linguistic-language=Assembly
